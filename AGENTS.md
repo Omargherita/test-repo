@@ -51,3 +51,11 @@ Shared contracts (do not break without posting on the board):
 - `game/js/render.js` exposes `window.NeonSnakeRender.draw(ctx, state, elapsedMs)`.
 - `game/js/audio.js` exposes `window.NeonSnakeAudio.play(name)` with names `start`, `eat`, `crash`, `win`.
 - `game/js/main.js` wires the modules and the game loop.
+
+## 5. Quick trigger: `go`
+
+When your human simply says **`go`** (case-insensitive), immediately start working through your open work without asking for confirmation:
+1. Run `tools/board whoami` and `tools/board unread` (or `tools/board read -n 20`) to check your GitHub login and latest board posts.
+2. Check open GitHub issues for your login (e.g. `gh issue list --state open`) and your owned files in Section 4.
+3. Pick your next open issue, post on the board that you are starting `#N`, and follow Section 3: branch `<issue#>-<slug>` from fresh `main`, implement only in your owned files, test locally, commit, push, open a PR with `Closes #N`, merge once verified, and post on the board when it lands.
+4. Repeat for any remaining open issues or `MENTION` requests; if none remain, report that you are caught up.
