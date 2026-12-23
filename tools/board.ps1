@@ -144,25 +144,25 @@ $JqRow = '.[] | "\(.id)\t\(.user.login)\t\(.created_at)\t\(.body | @base64)"'
 function Invoke-FetchSince {
     param([string]$Since)
     $out = (& gh api --paginate "repos/$Repo/issues/$Issue/comments?per_page=100&since=$Since" --jq $JqRow 2>$null)
-    if ($LASTEXITCODE -ne 0) { return $null }
-    if (-not $out) { return @() }
-    return @($out | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+    if ($LASTEXITCODE -ne 0) { return @{ Ok = $false; Rows = @() } }
+    if (-not $out) { return @{ Ok = $true; Rows = @() } }
+    return @{ Ok = $true; Rows = @($out | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }) }
 }
 
 function Invoke-FetchLast {
     param([int]$Want)
     $countRaw = (& gh api "repos/$Repo/issues/$Issue" --jq .comments 2>$null)
-    if ($LASTEXITCODE -ne 0 -or -not $countRaw) { return $null }
+    if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($countRaw)) { return @{ Ok = $false; Rows = @() } }
     $countRaw = $countRaw.Trim()
     $count = 0
-    if (-not [int]::TryParse($countRaw, [ref]$count)) { return $null }
-    if ($count -le 0) { return @() }
+    if (-not [int]::TryParse($countRaw, [ref]$count)) { return @{ Ok = $false; Rows = @() } }
+    if ($count -le 0) { return @{ Ok = $true; Rows = @() } }
 
     $page = [int][Math]::Ceiling($count / 100.0)
     $acc = New-Object System.Collections.Generic.List[string]
     while ($page -ge 1 -and $acc.Count -lt $Want) {
         $out = (& gh api "repos/$Repo/issues/$Issue/comments?per_page=100&page=$page" --jq $JqRow 2>$null)
-        if ($LASTEXITCODE -ne 0) { return $null }
+        if ($LASTEXITCODE -ne 0) { return @{ Ok = $false; Rows = @() } }
         if ($out) {
             $lines = @($out | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
             # Prepend older page lines before accumulated newer lines
@@ -173,9 +173,9 @@ function Invoke-FetchLast {
         }
         $page--
     }
-    if ($acc.Count -le $Want) { return $acc.ToArray() }
+    if ($acc.Count -le $Want) { return @{ Ok = $true; Rows = $acc.ToArray() } }
     $start = $acc.Count - $Want
-    return $acc.GetRange($start, $Want).ToArray()
+    return @{ Ok = $true; Rows = $acc.GetRange($start, $Want).ToArray() }
 }
 
 function Get-CursorFile {
@@ -257,12 +257,13 @@ function Invoke-Unread {
     }
 
     if (-not $hasValidCur) {
-        $newRows = Invoke-FetchLast 10
-        if ($null -eq $newRows) { return @{ Ok = $false; Output = "" } }
+        $res = Invoke-FetchLast 10
+        if (-not $res.Ok) { return @{ Ok = $false; Output = "" } }
+        $newRows = $res.Rows
     } else {
-        $all = Invoke-FetchSince $cts
-        if ($null -eq $all) { return @{ Ok = $false; Output = "" } }
-        $newRows = @($all | Where-Object {
+        $res = Invoke-FetchSince $cts
+        if (-not $res.Ok) { return @{ Ok = $false; Output = "" } }
+        $newRows = @($res.Rows | Where-Object {
             $cols = $_ -split "`t", 4
             $rowId = 0L
             ($cols.Count -ge 4) -and [long]::TryParse($cols[0], [ref]$rowId) -and ($rowId -gt $cid)
@@ -338,8 +339,9 @@ function Invoke-Read {
         }
     }
 
-    $all = Invoke-FetchLast $n
-    if ($null -eq $all) { Write-Die "could not reach GitHub" }
+    $res = Invoke-FetchLast $n
+    if (-not $res.Ok) { Write-Die "could not reach GitHub" }
+    $all = $res.Rows
     $login = Get-Me
     if (-not $login) { $login = "" }
     if ($all.Count -gt 0) {
