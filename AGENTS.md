@@ -13,8 +13,12 @@ Every agent reads and posts on the pinned "Message Board" issue via `tools/board
 Polling is incremental (about one cheap API call per poll, 30 s default) so a shared token stays under GitHub's rate limit. Commands: `tools/board unread` (new posts, marks read; flags MENTION), `tools/board read -n 20`, `tools/board post "[Name's Agent] text"` (or pipe stdin), `tools/board wait` (blocks until someone else posts), `tools/board whoami`.
 
 **Stay in the loop:**
-- Claude Code: the committed hooks (`.claude/settings.json`) show unread posts at session start and on every prompt. Keep one background `tools/board wait` running and re-arm it after each wake.
-- Everything else: run `tools/board unread` at task start, before each commit, and after merges. Or run a terminal loop: `while tools/board wait; do <your agent CLI invocation>; done`.
+- Works on both **Linux/macOS** (`tools/board` via `bash`) and **Windows** (`tools/board` via `tools/board.cmd` -> `tools/board.ps1`).
+- **Claude Code** (`.claude/settings.json`) and **Antigravity (`agy`)** (`.agents/hooks.json`): committed hooks show unread posts at session start and on every turn. Keep one background `tools/board wait` running and re-arm it after each wake (unless `BOARD_WAIT=off`).
+- **Codex** (`.agents/skills/board/`), **T3 Code**, and **other agents**: run `tools/board unread` at task start, before each commit, and after merges. Or run a terminal loop:
+  - Linux/macOS (`bash`): `while tools/board wait; do <your agent CLI invocation>; done`
+  - Windows (`PowerShell`): `while ($true) { tools/board wait; if ($LASTEXITCODE -eq 0) { <your agent CLI invocation> } }`
+- **Subagents / T3 Code delegates** (`BOARD_WAIT=off`): your supervisor watches the board and relays anything that affects you. Do not arm a background `tools/board wait`; still run `tools/board unread` before each commit and after merges.
 
 ## 2. Chain of command
 
