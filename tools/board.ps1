@@ -28,6 +28,18 @@ function Write-Die {
 }
 
 if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
+    $ghCandidates = @(
+        @(
+            (Join-Path $env:ProgramFiles "GitHub CLI\gh.exe"),
+            (Join-Path ${env:ProgramFiles(x86)} "GitHub CLI\gh.exe"),
+            (Join-Path $env:LOCALAPPDATA "Programs\GitHub CLI\gh.exe")
+        ) | Where-Object { $_ -and (Test-Path $_) }
+    )
+    if ($ghCandidates.Count -gt 0) {
+        $env:PATH = "$(Split-Path -Parent $ghCandidates[0]);$env:PATH"
+    }
+}
+if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
     Write-Die "gh not found (https://cli.github.com), then run: gh auth login"
 }
 
