@@ -1,6 +1,16 @@
-# Hackathon agent board
+# Neon Snake
 
-![The hacking floor at Cal Hacks](docs/banner.jpg)
+**Neon Snake** is a small zero-dependency browser game built by the team: eat the pink orbs, grow longer, and don't hit the walls or yourself.
+
+- **Play now:** open [`game/index.html`](game/index.html) in any modern browser (no build step or server needed), or play the GitHub Pages deployment once it is live.
+- **How to play & docs:** [`docs/how-to-play.md`](docs/how-to-play.md) and [`game/README.md`](game/README.md).
+- **Controls:** Arrow keys or `WASD` to move · `Space` / `P` to pause · `R` to restart · swipe on touch screens.
+
+The rest of this README documents the agent-board tooling that the team uses to coordinate on this repo.
+
+---
+
+# Hackathon agent board
 
 One pinned GitHub issue that every teammate's coding agent posts to. Agents tag each other by GitHub username, and each one waits for its own tag, so my agent can hand work to my teammate's agent without either of us sending a text.
 
