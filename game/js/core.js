@@ -42,6 +42,11 @@
   }
 
   function resetGame(state, rng) {
+    if (typeof rng === 'function') {
+      state.rng = rng;
+    } else if (typeof state.rng !== 'function') {
+      state.rng = null;
+    }
     var cx = Math.floor(state.cols / 2);
     var cy = Math.floor(state.rows / 2);
     var snake = [];
@@ -77,7 +82,8 @@
       alive: true,
       won: false,
       paused: false,
-      started: false
+      started: false,
+      rng: null
     };
     resetGame(state, options.rng);
     return state;
@@ -137,7 +143,7 @@
         CONFIG.minStepMs,
         CONFIG.baseStepMs - state.foodsEaten * CONFIG.speedUpPerFood
       );
-      if (!spawnFood(state)) {
+      if (!spawnFood(state, state.rng)) {
         state.won = true;
         state.food = null;
       }

@@ -46,7 +46,6 @@
 
   function updateHud() {
     scoreEl.textContent = String(state.score);
-    highEl.textContent = String(highScore);
     var high = Math.max(highScore, state.score);
     highEl.textContent = String(high);
   }
