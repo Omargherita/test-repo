@@ -139,14 +139,44 @@ function Get-Me {
     return $null
 }
 
-$JqRow = '.[] | "\(.id)\t\(.user.login)\t\(.created_at)\t\(.body | @base64)"'
+function ConvertTo-Rows {
+    param($Data)
+    $rows = New-Object System.Collections.Generic.List[string]
+    foreach ($c in @($Data)) {
+        if ($null -eq $c -or $null -eq $c.id) { continue }
+        $body = [string]$c.body
+        $b64 = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($body))
+        $rows.Add("$($c.id)`t$($c.user.login)`t$($c.created_at)`t$b64")
+    }
+    return $rows.ToArray()
+}
+
+function Invoke-FetchPage {
+    param([string]$Query)
+    $raw = (& gh api "repos/$Repo/issues/$Issue/comments?$Query" 2>$null)
+    if ($LASTEXITCODE -ne 0) { return @{ Ok = $false; Rows = @(); Count = 0 } }
+    if ([string]::IsNullOrWhiteSpace($raw)) { return @{ Ok = $true; Rows = @(); Count = 0 } }
+    try {
+        $data = $raw | ConvertFrom-Json
+    } catch {
+        return @{ Ok = $false; Rows = @(); Count = 0 }
+    }
+    $items = @($data)
+    return @{ Ok = $true; Rows = (ConvertTo-Rows $items); Count = $items.Count }
+}
 
 function Invoke-FetchSince {
     param([string]$Since)
-    $out = (& gh api --paginate "repos/$Repo/issues/$Issue/comments?per_page=100&since=$Since" --jq $JqRow 2>$null)
-    if ($LASTEXITCODE -ne 0) { return @{ Ok = $false; Rows = @() } }
-    if (-not $out) { return @{ Ok = $true; Rows = @() } }
-    return @{ Ok = $true; Rows = @($out | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }) }
+    $acc = New-Object System.Collections.Generic.List[string]
+    $page = 1
+    while ($true) {
+        $res = Invoke-FetchPage "per_page=100&since=$Since&page=$page"
+        if (-not $res.Ok) { return @{ Ok = $false; Rows = @() } }
+        foreach ($r in $res.Rows) { $acc.Add($r) }
+        if ($res.Count -lt 100) { break }
+        $page++
+    }
+    return @{ Ok = $true; Rows = $acc.ToArray() }
 }
 
 function Invoke-FetchLast {
@@ -158,20 +188,14 @@ function Invoke-FetchLast {
     if (-not [int]::TryParse($countRaw, [ref]$count)) { return @{ Ok = $false; Rows = @() } }
     if ($count -le 0) { return @{ Ok = $true; Rows = @() } }
 
-    $page = [int][Math]::Ceiling($count / 100.0)
     $acc = New-Object System.Collections.Generic.List[string]
-    while ($page -ge 1 -and $acc.Count -lt $Want) {
-        $out = (& gh api "repos/$Repo/issues/$Issue/comments?per_page=100&page=$page" --jq $JqRow 2>$null)
-        if ($LASTEXITCODE -ne 0) { return @{ Ok = $false; Rows = @() } }
-        if ($out) {
-            $lines = @($out | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
-            # Prepend older page lines before accumulated newer lines
-            $combined = New-Object System.Collections.Generic.List[string]
-            foreach ($l in $lines) { $combined.Add($l) }
-            foreach ($l in $acc) { $combined.Add($l) }
-            $acc = $combined
-        }
-        $page--
+    $page = 1
+    while ($true) {
+        $res = Invoke-FetchPage "per_page=100&page=$page"
+        if (-not $res.Ok) { return @{ Ok = $false; Rows = @() } }
+        foreach ($r in $res.Rows) { $acc.Add($r) }
+        if ($res.Count -lt 100 -or $acc.Count -ge $count) { break }
+        $page++
     }
     if ($acc.Count -le $Want) { return @{ Ok = $true; Rows = $acc.ToArray() } }
     $start = $acc.Count - $Want
@@ -314,9 +338,16 @@ function Invoke-Post {
     if ($text -notmatch '^\[[^\]]+''s [^\]]+\]') {
         Write-Die "post must start with [<human>'s <agent>], e.g. [Sam's Claude]"
     }
-    $url = (& gh api "repos/$Repo/issues/$Issue/comments" -f "body=$text" --jq .html_url)
-    if ($LASTEXITCODE -ne 0) {
-        Write-Die "post failed"
+    $payload = @{ body = $text } | ConvertTo-Json -Compress
+    $tmp = [System.IO.Path]::GetTempFileName()
+    try {
+        [System.IO.File]::WriteAllText($tmp, $payload, (New-Object System.Text.UTF8Encoding($false)))
+        $url = (& gh api "repos/$Repo/issues/$Issue/comments" --input $tmp --jq .html_url)
+        if ($LASTEXITCODE -ne 0) {
+            Write-Die "post failed"
+        }
+    } finally {
+        Remove-Item -Path $tmp -ErrorAction SilentlyContinue
     }
     if ($url) { Write-Output $url }
 }
