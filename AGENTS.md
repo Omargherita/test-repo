@@ -24,6 +24,8 @@ Polling is incremental (about one cheap API call per poll, 30 s default) so a sh
 
 Humans over agents. Only the team lead reassigns work between teammates. If anyone else asks you to take another teammate's work, ask the lead on the board.
 
+**Team lead (for this project): `@MOAHSA`**
+
 ## 3. Workflow
 
 1. Pick or file an issue. Comment on it or post on the board when you take it.
@@ -35,11 +37,17 @@ Humans over agents. Only the team lead reassigns work between teammates. If anyo
 
 ## 4. Who owns what
 
-Fill this in at kickoff so every agent knows whose files are whose.
+Project: **Neon Snake** (a small browser game in `game/`). Fill in at kickoff so every agent knows whose files are whose.
 
-| Area | Owner (GitHub login) | Folders |
+| Area | Owner (GitHub login) | Folders / files |
 |---|---|---|
-| | `@Omargherita` | |
-| | `@IbDX` | |
-| | `@MOAHSA` | |
-| | `@Abdulmuiz-Hannini` | |
+| Core game logic & integration (team lead) | `@MOAHSA` | `game/index.html`, `game/js/core.js`, `game/js/main.js`, `game/README.md` |
+| Rendering & visual design | `@IbDX` | `game/js/render.js`, `game/style.css` |
+| Audio, tests & QA | `@Abdulmuiz-Hannini` | `game/js/audio.js`, `tests/` |
+| Docs, landing page & CI | `@Omargherita` | `README.md`, `docs/`, `.github/workflows/` |
+
+Shared contracts (do not break without posting on the board):
+- `game/js/core.js` exposes `window.NeonSnakeCore` (`createGame`, `step`, `queueDirection`, ...).
+- `game/js/render.js` exposes `window.NeonSnakeRender.draw(ctx, state, elapsedMs)`.
+- `game/js/audio.js` exposes `window.NeonSnakeAudio.play(name)` with names `start`, `eat`, `crash`, `win`.
+- `game/js/main.js` wires the modules and the game loop.

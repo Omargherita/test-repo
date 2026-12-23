@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Neon Snake — a small neon arcade game built by the team." />
+  <title>Neon Snake</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="shell">
+    <header class="header">
+      <div class="brand">
+        <h1>Neon Snake</h1>
+        <p>Eat the orbs. Dodge yourself. Don't hit the walls.</p>
+      </div>
+      <div class="stats" aria-live="polite">
+        <div class="stat">
+          <span class="stat-label">Score</span>
+          <span class="stat-value" id="score">0</span>
+        </div>
+        <div class="stat high">
+          <span class="stat-label">Best</span>
+          <span class="stat-value" id="high-score">0</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="stage">
+      <div class="canvas-wrap">
+        <canvas id="game" width="600" height="600" aria-label="Neon Snake game board"></canvas>
+        <div class="overlay" id="overlay">
+          <h2 id="overlay-title">Neon Snake</h2>
+          <p id="overlay-text">Arrow keys or WASD to move • Space to pause</p>
+          <button id="overlay-button" type="button">Start Game</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span class="hint">
+        <kbd>WASD</kbd> / <kbd>Arrows</kbd> move · <kbd>Space</kbd> pause · <kbd>R</kbd> restart · swipe on touch
+      </span>
+      <button id="sound-toggle" type="button" aria-pressed="true">Sound: On</button>
+    </footer>
+  </main>
+
+  <script src="js/core.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
